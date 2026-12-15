@@ -1,6 +1,8 @@
 # StudyNook – Library Study Room Booking Platform
 
-> Live Site: <add URL after deployment>
+> **Live Site:** https://studynook-client-smoky.vercel.app  
+> **Live API:** https://studynook-server-coral.vercel.app  
+> **Server repo:** https://github.com/romman-hossen/studynook-server
 
 StudyNook is a modern, responsive web application for exploring, reserving, and managing quiet campus study rooms, collaborative team hubs, and multimedia laboratories. Designed with a calming library aesthetic, StudyNook provides students, researchers, and campus departments with an intuitive, self-service booking portal.
 

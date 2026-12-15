@@ -8,6 +8,9 @@ Library Study Room Booking (Assignment 9 · CAT_12)
 | Server | `studynook-server` | Node.js, Express 5, MongoDB driver 7, JWT, bcryptjs, Better Auth (Google) |
 | Database | MongoDB Atlas | Database **`Studynook`** |
 
+**Live site:** https://studynook-client-smoky.vercel.app  
+**Live API:** https://studynook-server-coral.vercel.app
+
 ---
 
 ## 1. What was done (summary)
@@ -32,7 +35,7 @@ Browser ──► Next.js (localhost:3000)
 ```
 
 - The browser only talks to the Next.js site. Next.js forwards every `/api/...` request to Express.
-- Because of this, the login cookie belongs to the **same site**. That's why `sameSite: "strict"` (which the assignment asks for) also works after deployment, even when the client and server are on different domains (Vercel + Render).
+- Because of this, the login cookie belongs to the **same site**. That's why `sameSite: "strict"` (which the assignment asks for) also works after deployment, even when the client and server are on different domains (two Vercel projects).
 - The JWT lives in an **HTTP-only cookie** named `token`, so JavaScript can never read it.
 
 ---
@@ -250,9 +253,10 @@ Not changed: `src/components/booking/*.jsx` are 4 empty placeholder files nothin
 It's fully wired but needs your Google keys. Until then the button shows "Google login is not available right now".
 
 1. Go to **Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID** (type: Web application).
-2. **Authorized JavaScript origins**: `http://localhost:3000` (later also your Vercel URL).
-3. **Authorized redirect URIs**: `http://localhost:3000/api/ba/callback/google` (later also `https://YOUR-SITE.vercel.app/api/ba/callback/google`).
+2. **Authorized JavaScript origins**: `http://localhost:3000` and `https://studynook-client-smoky.vercel.app`.
+3. **Authorized redirect URIs**: `http://localhost:3000/api/ba/callback/google` and `https://studynook-client-smoky.vercel.app/api/ba/callback/google`.
 4. Put the ID and secret into `studynook-server/.env` → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, then restart the server.
+5. For the live site, add the same two keys in **Vercel → studynook-server → Settings → Environment Variables** (Production) and redeploy the server.
 
 **Flow:**
 
@@ -269,15 +273,18 @@ Continue with Google
 
 ---
 
-## 9. Deployment
+## 9. Deployment (done – Vercel)
 
-| Where | Settings |
-|---|---|
-| **Server → Render** (Web Service) | Start command `npm start`. Env: every key from 3.2, plus `NODE_ENV=production` and `CLIENT_URL=https://YOUR-SITE.vercel.app` |
-| **MongoDB Atlas** | Network Access → allow Render (or `0.0.0.0/0`) |
-| **Client → Vercel** | Env: `API_URL=https://YOUR-SERVER.onrender.com` |
-| **Google Console** | Add the Vercel origin and redirect URI (section 8) |
-| **README** | Replace `<add URL after deployment>` with the live link |
+| Project | URL | Production env vars |
+|---|---|---|
+| **studynook-server** | https://studynook-server-coral.vercel.app | `DB_USER`, `DB_PASS`, `JWT_SECRET`, `BETTER_AUTH_SECRET`, `NODE_ENV=production`, `CLIENT_URL=https://studynook-client-smoky.vercel.app` (+ Google keys when you have them) |
+| **studynook-client** | https://studynook-client-smoky.vercel.app | `API_URL=https://studynook-server-coral.vercel.app` |
+
+- `index.js` exports the Express app (`module.exports = app`) and only calls `app.listen` when not on Vercel.
+- Better Auth is ESM-only, so it is loaded with `await import()`; `require()` crashed on Vercel's runtime.
+- The client proxies `/api/*` to the server (Next.js rewrites), so the cookie is first-party and `SameSite=Strict` + `Secure` work.
+- MongoDB Atlas Network Access allows `0.0.0.0/0` (Vercel has no fixed IPs).
+- Both projects were deployed with the Vercel CLI (`vercel deploy --prod`). To redeploy after a change, run that again in the project folder, or connect the GitHub repo in Vercel → Settings → Git for automatic deploys.
 
 Reloading any route is safe: private pages restore the session from `/api/auth/me` before deciding anything.
 
@@ -292,10 +299,15 @@ Reloading any route is safe: private pages restore the session from `/api/auth/m
 
 ---
 
-## 11. Still to do (your side)
+## 11. Live deployment test
 
-- [ ] Add Google OAuth keys (section 8)
-- [ ] Deploy and put the live URL in README
-- [ ] Commits: client has 13 (needs 15+), server has 1 (needs 8+). Commit in small steps, for example:
-  - **Server:** *setup express + env*, *connect MongoDB Studynook*, *seed rooms json*, *auth register/login with JWT cookie*, *verifyToken middleware*, *rooms CRUD*, *search & filter*, *booking with conflict check*, *my bookings lookup + cancel*, *Better Auth Google login*
-  - **Client:** *connect AuthContext to API*, *fetch rooms from API*, *room CRUD via API*, *booking + cancel via API*, *fix profile dropdown & logout redirect*, *remove dummy data*
+Run against the live URLs through the client's `/api` proxy: register, login (cookie `HttpOnly; Secure; SameSite=Strict`), `/me`, add room, book, `409` overlap, My Bookings join, cancel, room details page title, delete room, logout → `{ user: null }`. In the browser: home shows 12 rooms from the DB, live search, private route → login redirect, Google button without keys → friendly toast, no console errors. All test data was removed afterwards.
+
+## 12. Git history
+
+- **studynook-server:** 24 commits on top of the original one, each a tested step (setup → MongoDB → seed → rooms → filters → auth → rooms CRUD → bookings → Google → stats → errors → Vercel → docs → fixes).
+- **studynook-client:** 26 commits (13 original + API wiring, bug fixes, dummy-data removal, docs).
+
+## 13. Still to do (your side)
+
+- [ ] Add Google OAuth keys (section 8), locally and on Vercel
