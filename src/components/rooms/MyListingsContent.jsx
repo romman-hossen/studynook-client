@@ -3,8 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useAuth } from "@/context/AuthContext";
-import { rooms as initialRooms } from "@/data/rooms";
+import { apiRequest } from "@/lib/api";
 import EditRoomModal from "@/components/rooms/EditRoomModal";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import EmptyState from "@/components/common/EmptyState";
@@ -21,7 +20,6 @@ import {
 import toast from "react-hot-toast";
 
 export default function MyListingsContent() {
-  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [userRooms, setUserRooms] = useState([]);
 
@@ -30,29 +28,18 @@ export default function MyListingsContent() {
   const [deletingRoom, setDeletingRoom] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Initialize rooms filtered by owner email, with simulated 500ms skeleton
+  // Get only the rooms of the logged in user
   useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
-      if (user?.email) {
-        // Filter rooms matching the logged-in user
-        const matched = initialRooms.filter(
-          (r) => r.ownerEmail.toLowerCase() === user.email.toLowerCase()
-        );
-        setUserRooms(matched);
-      } else {
-        setUserRooms([]);
-      }
-      setIsLoading(false);
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [user]);
+    apiRequest("/my-rooms")
+      .then((data) => setUserRooms(data))
+      .catch((error) => toast.error(error.message))
+      .finally(() => setIsLoading(false));
+  }, []);
 
   // Handle Edit Save
   const handleEditSave = (updatedRoom) => {
     setUserRooms((prev) =>
-      prev.map((r) => (r.id === updatedRoom.id ? updatedRoom : r))
+      prev.map((r) => (r._id === updatedRoom._id ? updatedRoom : r))
     );
     setEditingRoom(null);
   };
@@ -61,13 +48,16 @@ export default function MyListingsContent() {
   const handleDeleteConfirm = async () => {
     if (!deletingRoom) return;
     setIsDeleting(true);
-    // MOCK: replace with API call
-    await new Promise((resolve) => setTimeout(resolve, 350));
-
-    setUserRooms((prev) => prev.filter((r) => r.id !== deletingRoom.id));
-    setIsDeleting(false);
-    setDeletingRoom(null);
-    toast.success("Room deleted successfully");
+    try {
+      await apiRequest(`/rooms/${deletingRoom._id}`, { method: "DELETE" });
+      setUserRooms((prev) => prev.filter((r) => r._id !== deletingRoom._id));
+      setDeletingRoom(null);
+      toast.success("Room deleted successfully");
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   if (isLoading) {
@@ -156,7 +146,7 @@ export default function MyListingsContent() {
           <tbody className="divide-y divide-border text-sm">
             {userRooms.map((room) => (
               <tr
-                key={room.id}
+                key={room._id}
                 className="hover:bg-muted/5 transition-colors group"
               >
                 {/* Thumbnail & Name */}
@@ -173,7 +163,7 @@ export default function MyListingsContent() {
                     </div>
                     <div>
                       <Link
-                        href={`/rooms/${room.id}`}
+                        href={`/rooms/${room._id}`}
                         className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-1"
                       >
                         {room.name}
@@ -207,7 +197,7 @@ export default function MyListingsContent() {
                 <td className="py-4 px-6 text-right">
                   <div className="flex items-center justify-end gap-1.5">
                     <Link
-                      href={`/rooms/${room.id}`}
+                      href={`/rooms/${room._id}`}
                       className="p-2 rounded-lg text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
                       title="View Details"
                     >
@@ -241,7 +231,7 @@ export default function MyListingsContent() {
       <div className="md:hidden space-y-4">
         {userRooms.map((room) => (
           <div
-            key={room.id}
+            key={room._id}
             className="rounded-2xl border border-border bg-surface p-4 shadow-sm space-y-3"
           >
             {/* Top Info */}
@@ -258,7 +248,7 @@ export default function MyListingsContent() {
 
               <div className="flex-1 min-w-0">
                 <Link
-                  href={`/rooms/${room.id}`}
+                  href={`/rooms/${room._id}`}
                   className="font-semibold text-foreground hover:text-primary transition-colors text-sm line-clamp-1"
                 >
                   {room.name}
@@ -279,7 +269,7 @@ export default function MyListingsContent() {
             {/* Mobile Actions Toolbar */}
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
               <Link
-                href={`/rooms/${room.id}`}
+                href={`/rooms/${room._id}`}
                 className="flex items-center gap-1 text-xs font-medium text-muted hover:text-foreground px-2.5 py-1.5 rounded-lg border border-border hover:bg-muted/10 transition-colors"
               >
                 <HiOutlineEye className="w-3.5 h-3.5" />

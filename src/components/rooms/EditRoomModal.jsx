@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Modal } from "@heroui/react";
+import { apiRequest } from "@/lib/api";
 import RoomForm from "@/components/rooms/RoomForm";
 import { HiOutlinePencilSquare } from "react-icons/hi2";
 import toast from "react-hot-toast";
@@ -11,13 +13,25 @@ export default function EditRoomModal({
   room,
   onSaveSuccess,
 }) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   if (!room) return null;
 
-  const handleSubmit = (updatedValues) => {
-    // MOCK: replace with API call
-    toast.success("Room updated successfully");
-    onSaveSuccess?.({ ...room, ...updatedValues });
-    onClose?.();
+  const handleSubmit = async (updatedValues) => {
+    setIsSubmitting(true);
+    try {
+      const data = await apiRequest(`/rooms/${room._id}`, {
+        method: "PUT",
+        body: updatedValues,
+      });
+      toast.success("Room updated successfully");
+      onSaveSuccess?.(data.room);
+      onClose?.();
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -49,6 +63,7 @@ export default function EditRoomModal({
             <RoomForm
               initialValues={room}
               submitLabel="Save Changes"
+              isSubmitting={isSubmitting}
               onCancel={onClose}
               onSubmit={handleSubmit}
             />

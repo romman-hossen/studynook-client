@@ -2,33 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
+import { apiRequest } from "@/lib/api";
 import RoomForm from "@/components/rooms/RoomForm";
 import toast from "react-hot-toast";
 
 export default function AddRoomContent() {
   const router = useRouter();
-  const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (newRoomData) => {
     setIsSubmitting(true);
-    // MOCK: replace with API call
-    await new Promise((resolve) => setTimeout(resolve, 350));
-
-    // Prepare room object with author info
-    const fullRoom = {
-      id: `room-${Date.now()}`,
-      ...newRoomData,
-      bookingCount: 0,
-      ownerName: user?.name || "Anonymous Host",
-      ownerEmail: user?.email || "demo@studynook.com",
-      createdAt: new Date().toISOString(),
-    };
-
-    setIsSubmitting(false);
-    toast.success("Room added successfully");
-    router.push("/my-listings");
+    try {
+      // The server saves the logged in user as the owner
+      await apiRequest("/rooms", { method: "POST", body: newRoomData });
+      toast.success("Room added successfully");
+      router.push("/my-listings");
+    } catch (error) {
+      toast.error(error.message);
+      setIsSubmitting(false);
+    }
   };
 
   return (
