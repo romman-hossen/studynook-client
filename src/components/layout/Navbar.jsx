@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, Suspense } from "react";
+import toast from "react-hot-toast";
 import { useAuth } from "@/context/AuthContext";
 import PublicNav from "./PublicNav";
 import PrivateNav from "./PrivateNav";
 import ProfileMenu from "./ProfileMenu";
 import ThemeToggle from "./ThemeToggle";
 import { HiOutlineBookOpen, HiBars3, HiXMark } from "react-icons/hi2";
+import { Button } from "@heroui/react";
 
 function NavbarSkeleton() {
   return (
@@ -39,6 +41,7 @@ function NavbarContent() {
   const { user, isLoading, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
 
   const closeMobile = () => setMobileMenuOpen(false);
 
@@ -202,16 +205,18 @@ function NavbarContent() {
                     <p className="text-xs text-muted truncate">{user.email}</p>
                   </div>
                 </div>
-                <button
+                <Button
                   type="button"
-                  onClick={() => {
+                  onPress={() => {
                     closeMobile();
                     logout();
+                    toast.success("Logged out successfully");
+                    router.push("/");
                   }}
                   className="w-full rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-center text-sm font-medium text-danger transition-colors hover:bg-danger/20"
                 >
                   Logout
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="flex flex-col gap-2">

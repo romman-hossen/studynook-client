@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Dropdown, Avatar } from "@heroui/react";
+import { Dropdown, Avatar, Separator } from "@heroui/react";
 import { useAuth } from "@/context/AuthContext";
 import toast from "react-hot-toast";
 import {
@@ -35,44 +35,42 @@ export default function ProfileMenu() {
 
   return (
     <Dropdown>
-      <Dropdown.Trigger>
-        <button
-          type="button"
-          className="flex items-center gap-2 rounded-full border border-border bg-surface/80 p-1 pr-3 text-left transition hover:border-primary/40 hover:bg-muted/5 focus-visible:outline-2 focus-visible:outline-focus"
-          aria-label="User profile menu"
-        >
-          <Avatar size="sm" className="h-8 w-8 rounded-full">
-            <Avatar.Image
-              src={user.photoURL}
-              alt={user.name || "User avatar"}
-              className="h-full w-full object-cover rounded-full"
-            />
-            <Avatar.Fallback className="bg-primary text-white text-xs font-semibold flex items-center justify-center rounded-full">
-              {initial}
-            </Avatar.Fallback>
-          </Avatar>
-          <span className="hidden max-w-[120px] truncate text-sm font-medium text-foreground sm:inline-block">
-            {user.name}
-          </span>
-          <HiOutlineChevronDown className="h-3.5 w-3.5 text-muted transition-transform" />
-        </button>
+      <Dropdown.Trigger
+        className="flex items-center gap-2 rounded-full border border-border bg-surface/80 p-1 pr-3 text-left transition hover:border-primary/40 hover:bg-muted/5 focus-visible:outline-2 focus-visible:outline-focus cursor-pointer"
+        aria-label="User profile menu"
+      >
+        <Avatar size="sm" className="h-8 w-8 rounded-full">
+          <Avatar.Image
+            src={user.photoURL}
+            alt={user.name || "User avatar"}
+            className="h-full w-full object-cover rounded-full"
+          />
+          <Avatar.Fallback className="bg-primary text-white text-xs font-semibold flex items-center justify-center rounded-full">
+            {initial}
+          </Avatar.Fallback>
+        </Avatar>
+        <span className="hidden max-w-[120px] truncate text-sm font-medium text-foreground sm:inline-block">
+          {user.name}
+        </span>
+        <HiOutlineChevronDown className="h-3.5 w-3.5 text-muted transition-transform" />
       </Dropdown.Trigger>
 
       <Dropdown.Popover
         placement="bottom end"
         className="w-56 rounded-2xl border border-border bg-surface p-1.5 shadow-xl backdrop-blur-md"
       >
+        {/* User brief header (outside the menu: a menu can only hold menu items) */}
+        <div className="px-3 py-2 border-b border-border/70 mb-1">
+          <p className="text-sm font-semibold text-foreground truncate">
+            {user.name}
+          </p>
+          <p className="text-xs text-muted truncate">{user.email}</p>
+        </div>
+
         <Dropdown.Menu
           onAction={handleAction}
           className="flex flex-col gap-1 outline-none"
         >
-          {/* User brief header */}
-          <div className="px-3 py-2 border-b border-border/70 mb-1">
-            <p className="text-sm font-semibold text-foreground truncate">
-              {user.name}
-            </p>
-            <p className="text-xs text-muted truncate">{user.email}</p>
-          </div>
 
           <Dropdown.Item
             id="my-listings"
@@ -100,7 +98,7 @@ export default function ProfileMenu() {
             <span>My Bookings</span>
           </Dropdown.Item>
 
-          <div className="my-1 border-t border-border/70" />
+          <Separator className="my-1" />
 
           <Dropdown.Item
             id="logout"
