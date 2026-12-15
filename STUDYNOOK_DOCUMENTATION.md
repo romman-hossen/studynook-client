@@ -63,6 +63,7 @@ JWT_SECRET=long_random_string
 CLIENT_URL=http://localhost:3000
 NODE_ENV=development
 BETTER_AUTH_SECRET=long_random_string
+BETTER_AUTH_URL=http://localhost:3000
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 ```
@@ -84,7 +85,7 @@ Connected to MongoDB (Studynook database)
 12 rooms inserted into Studynook        ← only the very first time
 ```
 
-New packages added: `jsonwebtoken`, `cookie-parser`, `bcryptjs`, `better-auth`.
+New packages added: `jose` (JWT, CommonJS build), `cookie-parser`, `bcryptjs`, `better-auth`. The JWT is signed with `SignJWT` (HS256, 7 days) and checked by `authMiddleware` with `jwtVerify`; an invalid, forged or expired token gets `401`.
 
 ---
 
@@ -277,7 +278,7 @@ Continue with Google
 
 | Project | URL | Production env vars |
 |---|---|---|
-| **studynook-server** | https://studynook-server-coral.vercel.app | `DB_USER`, `DB_PASS`, `JWT_SECRET`, `BETTER_AUTH_SECRET`, `NODE_ENV=production`, `CLIENT_URL=https://studynook-client-smoky.vercel.app` (+ Google keys when you have them) |
+| **studynook-server** | https://studynook-server-coral.vercel.app | `DB_USER`, `DB_PASS`, `JWT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://studynook-client-smoky.vercel.app`, `NODE_ENV=production`, `CLIENT_URL=https://studynook-client-smoky.vercel.app` (+ Google keys when you have them) |
 | **studynook-client** | https://studynook-client-smoky.vercel.app | `API_URL=https://studynook-server-coral.vercel.app` |
 
 - `index.js` exports the Express app (`module.exports = app`) and only calls `app.listen` when not on Vercel.
