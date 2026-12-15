@@ -3,8 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { bookings as initialBookings } from "@/data/bookings";
-import { rooms } from "@/data/rooms";
+import { apiRequest } from "@/lib/api";
 import StatusBadge from "@/components/common/StatusBadge";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import EmptyState from "@/components/common/EmptyState";
@@ -19,6 +18,9 @@ import {
   HiOutlineBookmarkSlash,
 } from "react-icons/hi2";
 import toast from "react-hot-toast";
+
+const FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=800&q=80";
 
 export default function MyBookingsContent() {
   const [isLoading, setIsLoading] = useState(true);
@@ -35,28 +37,19 @@ export default function MyBookingsContent() {
     return `${year}-${month}-${day}`;
   }, []);
 
-  // Join bookings with rooms data & simulate ~500ms skeleton
+  // Get my bookings (the server joins the room name, image and floor)
   useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
-      // Map room metadata (image, floor, etc.)
-      const joined = initialBookings.map((b) => {
-        const room = rooms.find((r) => r.id === b.roomId);
-        return {
+    apiRequest("/my-bookings")
+      .then((data) => {
+        const list = data.map((b) => ({
           ...b,
-          roomImage:
-            room?.image ||
-            "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=800&q=80",
-          roomName: room?.name || b.roomName,
-          floor: room?.floor || "Floor 1",
-        };
-      });
-
-      setBookingList(joined);
-      setIsLoading(false);
-    }, 500);
-
-    return () => clearTimeout(timer);
+          roomImage: b.roomImage || FALLBACK_IMAGE,
+          floor: b.floor || "",
+        }));
+        setBookingList(list);
+      })
+      .catch((error) => toast.error(error.message))
+      .finally(() => setIsLoading(false));
   }, []);
 
   // Check if booking is eligible for cancellation (confirmed AND today or in the future)
@@ -71,18 +64,20 @@ export default function MyBookingsContent() {
   const handleCancelConfirm = async () => {
     if (!cancellingBooking) return;
     setIsCancelling(true);
-    // MOCK: replace with API call
-    await new Promise((resolve) => setTimeout(resolve, 350));
-
-    setBookingList((prev) =>
-      prev.map((b) =>
-        b.id === cancellingBooking.id ? { ...b, status: "cancelled" } : b
-      )
-    );
-
-    setIsCancelling(false);
-    setCancellingBooking(null);
-    toast.success("Booking cancelled");
+    try {
+      await apiRequest(`/bookings/${cancellingBooking._id}/cancel`, { method: "PATCH" });
+      setBookingList((prev) =>
+        prev.map((b) =>
+          b._id === cancellingBooking._id ? { ...b, status: "cancelled" } : b
+        )
+      );
+      setCancellingBooking(null);
+      toast.success("Booking cancelled");
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
   if (isLoading) {
@@ -175,7 +170,7 @@ export default function MyBookingsContent() {
 
               return (
                 <tr
-                  key={booking.id}
+                  key={booking._id}
                   className="hover:bg-muted/5 transition-colors group"
                 >
                   {/* Room Thumbnail & Title */}
@@ -275,7 +270,7 @@ export default function MyBookingsContent() {
 
           return (
             <div
-              key={booking.id}
+              key={booking._id}
               className="rounded-2xl border border-border bg-surface p-4 shadow-sm space-y-3"
             >
               {/* Room Header */}
