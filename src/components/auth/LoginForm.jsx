@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -17,23 +17,52 @@ import {
 import Spinner from "@/components/common/Spinner";
 
  function LoginFormInner() {
-  const { user, isLoading, login } = useAuth();
+  const { user, isLoading, login, finishGoogleLogin } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams.get("redirect") || "/";
+  const googleStatus = searchParams.get("google");
+
+  // Only allow paths inside this site (blocks ?redirect=https://other-site.com)
+  const redirectParam = searchParams.get("redirect") || "/";
+  const redirectPath =
+    redirectParam.startsWith("/") && !redirectParam.startsWith("//")
+      ? redirectParam
+      : "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [inlineError, setInlineError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isFinishingGoogle, setIsFinishingGoogle] = useState(googleStatus === "success");
+  const googleHandled = useRef(false);
 
-  // Redirect to home if already logged in
+  // When logged in, go to the page the user wanted (or home)
   useEffect(() => {
     if (!isLoading && user) {
-      router.replace("/");
+      router.replace(redirectPath);
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading, router, redirectPath]);
+
+  // Coming back from Google: ask the server for our login cookie
+  useEffect(() => {
+    if (!googleStatus || googleHandled.current) return;
+    googleHandled.current = true;
+
+    if (googleStatus === "error") {
+      toast.error("Google login was cancelled or failed");
+      return;
+    }
+
+    finishGoogleLogin().then((result) => {
+      if (result.success) {
+        toast.success("Welcome back!");
+      } else {
+        toast.error(result.error || "Google login failed");
+        setIsFinishingGoogle(false);
+      }
+    });
+  }, [googleStatus, finishGoogleLogin]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -55,8 +84,8 @@ import Spinner from "@/components/common/Spinner";
         setInlineError(errorMsg);
         toast.error(errorMsg);
       } else {
+        // the useEffect above redirects when the user is set
         toast.success("Welcome back!");
-        router.push(redirectPath);
       }
     } catch {
       const errorMsg = "An unexpected error occurred during login";
@@ -67,7 +96,7 @@ import Spinner from "@/components/common/Spinner";
     }
   };
 
-  if (isLoading || user) {
+  if (isLoading || user || isFinishingGoogle) {
     return <Spinner fullPage label="Loading..." />;
   }
 
@@ -203,10 +232,7 @@ import Spinner from "@/components/common/Spinner";
         </div>
 
         {/* Google OAuth Button */}
-        <GoogleButton
-          disabled={isSubmitting}
-          onSuccess={() => router.push(redirectPath)}
-        />
+        <GoogleButton disabled={isSubmitting} redirectPath={redirectPath} />
 
         {/* Footer Link */}
         <p className="mt-8 text-center text-sm text-muted">
@@ -246,10 +272,3 @@ import Spinner from "@/components/common/Spinner";
 }
 export default LoginFormInner
 
-// export default function LoginForm() {
-//   return (
-//     <Suspense fallback={<Spinner fullPage label="Loading login form..." />}>
-//       <LoginFormInner />
-//     </Suspense>
-//   );
-// }

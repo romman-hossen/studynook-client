@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import toast from "react-hot-toast";
 
 export default function GoogleButton({
-  onSuccess,
+  redirectPath = "/",
   text = "Continue with Google",
   disabled = false,
   className = "",
@@ -17,17 +17,10 @@ export default function GoogleButton({
 
   const handleClick = async () => {
     setLoading(true);
-    try {
-      const result = await googleLogin();
-      if (result?.success) {
-        toast.success("Welcome back!");
-        onSuccess?.(result.user);
-      } else {
-        toast.error(result?.error || "Google sign in failed");
-      }
-    } catch {
-      toast.error("Failed to authenticate with Google");
-    } finally {
+    // On success the browser goes to Google, so we keep the spinner
+    const result = await googleLogin(redirectPath);
+    if (!result?.success) {
+      toast.error(result?.error || "Google sign in failed");
       setLoading(false);
     }
   };

@@ -362,10 +362,7 @@ function RegisterFormInner() {
         </div>
 
         {/* Google OAuth Button */}
-        <GoogleButton
-          disabled={isSubmitting}
-          onSuccess={() => router.push("/")}
-        />
+        <GoogleButton disabled={isSubmitting} redirectPath="/" />
 
         {/* Footer Link */}
         <p className="mt-8 text-center text-sm text-muted">

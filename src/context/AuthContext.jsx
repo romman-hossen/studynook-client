@@ -1,95 +1,89 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { apiRequest } from "@/lib/api";
 
 const AuthContext = createContext(null);
-
-const STORAGE_KEY = "studynook_user";
-const DEFAULT_PHOTO_URL =
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Restore user from localStorage on initial client mount
+  // On first load, ask the server who is logged in (reads the HTTP-only cookie).
+  // This keeps the user logged in after a page reload.
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed && typeof parsed === "object") {
-          setUser(parsed);
-        }
-      }
-    } catch {
-      // Ignore parse/storage errors on restore
-    } finally {
-      setIsLoading(false);
-    }
+    apiRequest("/auth/me")
+      .then((data) => setUser(data.user))
+      .catch(() => setUser(null))
+      .finally(() => setIsLoading(false));
   }, []);
 
-  // MOCK: replace with API call
+  // Email + password login. The server sets the token cookie.
   const login = async (email, password) => {
-    if (!password || email === "wrong@test.com") {
-      return { success: false, error: "Invalid email or password" };
-    }
-
-    const derivedName = email
-      ? email
-          .split("@")[0]
-          .replace(/[._-]/g, " ")
-          .replace(/\b\w/g, (char) => char.toUpperCase())
-      : "Study Member";
-
-    const authenticatedUser = {
-      name: derivedName,
-      email,
-      photoURL: DEFAULT_PHOTO_URL,
-    };
-
-    setUser(authenticatedUser);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(authenticatedUser));
-    } catch {
-      // Storage unavailable or quota exceeded
+      const data = await apiRequest("/auth/login", {
+        method: "POST",
+        body: { email, password },
+      });
+      setUser(data.user);
+      return { success: true, user: data.user };
+    } catch (error) {
+      return { success: false, error: error.message };
     }
-    return { success: true, user: authenticatedUser };
   };
 
-  // MOCK: replace with API call
-  const register = async (data) => {
-    if (!data?.email) {
-      return { success: false, error: "Email is required" };
-    }
-
-    return { success: true };
-  };
-
-  // MOCK: replace with API call
-  const googleLogin = async () => {
-    const googleUser = {
-      name: "Google User",
-      email: "google.user@gmail.com",
-      photoURL: DEFAULT_PHOTO_URL,
-    };
-
-    setUser(googleUser);
+  // Register does NOT log the user in (they go to the login page after)
+  const register = async ({ name, email, photoURL, password }) => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(googleUser));
-    } catch {
-      // Storage unavailable or quota exceeded
+      await apiRequest("/auth/register", {
+        method: "POST",
+        body: { name, email, photoURL, password },
+      });
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error.message };
     }
-    return { success: true, user: googleUser };
   };
 
-  // MOCK: replace with API call
-  const logout = () => {
+  // Step 1 of Google login: Better Auth sends the browser to Google.
+  // After Google, the browser comes back to /login?google=success
+  const googleLogin = async (redirectPath = "/") => {
+    try {
+      const callbackURL = `/login?google=success&redirect=${encodeURIComponent(redirectPath)}`;
+      const data = await apiRequest("/ba/sign-in/social", {
+        method: "POST",
+        body: {
+          provider: "google",
+          callbackURL: callbackURL,
+          errorCallbackURL: "/login?google=error",
+        },
+      });
+
+      window.location.href = data.url;
+      return { success: true };
+    } catch {
+      return { success: false, error: "Google login is not available right now" };
+    }
+  };
+
+  // Step 2 of Google login: get our own JWT cookie from the server
+  const finishGoogleLogin = async () => {
+    try {
+      const data = await apiRequest("/auth/google", { method: "POST" });
+      setUser(data.user);
+      return { success: true, user: data.user };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  };
+
+  // Logout: remove the user now, then ask the server to clear the cookie
+  const logout = async () => {
     setUser(null);
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      await apiRequest("/auth/logout", { method: "POST" });
     } catch {
-      // Storage unavailable
+      // the user is already logged out on this screen
     }
   };
 
@@ -101,6 +95,7 @@ export function AuthProvider({ children }) {
         login,
         register,
         googleLogin,
+        finishGoogleLogin,
         logout,
       }}
     >
