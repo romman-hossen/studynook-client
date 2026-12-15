@@ -1,12 +1,24 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { rooms } from "@/data/rooms";
 import RoomDetailsContent from "@/components/rooms/RoomDetailsContent";
 import Spinner from "@/components/common/Spinner";
 
+const API_URL = process.env.API_URL || "http://localhost:5000";
+
+// Get one room from the Express server (returns null if not found)
+async function getRoom(id) {
+  try {
+    const res = await fetch(`${API_URL}/api/rooms/${id}`, { cache: "no-store" });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({ params }) {
   const { id } = await params;
-  const room = rooms.find((r) => r.id === id);
+  const room = await getRoom(id);
 
   if (!room) {
     return {
@@ -22,7 +34,7 @@ export async function generateMetadata({ params }) {
 
 async function RoomDetailsAsync({ params }) {
   const { id } = await params;
-  const room = rooms.find((r) => r.id === id);
+  const room = await getRoom(id);
 
   if (!room) {
     notFound();

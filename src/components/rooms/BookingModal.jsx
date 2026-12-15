@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { Modal, Button, TextField, Label, Input, TextArea } from "@heroui/react";
 import { timeSlots } from "@/data/timeSlots";
+import { apiRequest } from "@/lib/api";
 import { HiOutlineCalendarDays, HiOutlineClock, HiOutlineCurrencyDollar } from "react-icons/hi2";
 import toast from "react-hot-toast";
 
@@ -10,6 +11,7 @@ export default function BookingModal({
   isOpen,
   onClose,
   room,
+  onBooked,
 }) {
   const todayStr = useMemo(() => {
     const d = new Date();
@@ -91,17 +93,31 @@ export default function BookingModal({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleConfirm = async (e) => {
-    e.preventDefault();
+  // HeroUI onPress does not give a normal event, so no preventDefault here
+  const handleConfirm = async () => {
     if (!validate()) return;
 
     setIsSubmitting(true);
-    // Simulate brief booking confirmation
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    setIsSubmitting(false);
-
-    toast.success("Room booked successfully!");
-    handleClose();
+    try {
+      // The server checks if this time is already booked
+      await apiRequest("/bookings", {
+        method: "POST",
+        body: {
+          roomId: room._id,
+          date,
+          startTime,
+          endTime,
+          note: note.trim(),
+        },
+      });
+      setIsSubmitting(false);
+      toast.success("Room booked successfully!");
+      onBooked?.();
+      handleClose();
+    } catch (error) {
+      setIsSubmitting(false);
+      toast.error(error.message);
+    }
   };
 
   if (!room) return null;

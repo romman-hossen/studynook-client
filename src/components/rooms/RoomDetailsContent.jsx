@@ -9,6 +9,7 @@ import AmenityChips from "@/components/rooms/AmenityChips";
 import BookingModal from "@/components/rooms/BookingModal";
 import EditRoomModal from "@/components/rooms/EditRoomModal";
 import ConfirmModal from "@/components/common/ConfirmModal";
+import { apiRequest } from "@/lib/api";
 import { Button } from "@heroui/react";
 import {
   HiOutlineUser,
@@ -33,17 +34,22 @@ export default function RoomDetailsContent({ initialRoom }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const isOwner = Boolean(user && user.email === room.ownerEmail);
+  // The server also checks the owner, this only hides the buttons
+  const isOwner = Boolean(user && user._id === room.ownerId);
 
   // Owner Delete Action
   const handleDeleteConfirm = async () => {
     setIsDeleting(true);
-    // MOCK: replace with API call
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    setIsDeleting(false);
-    setIsDeleteOpen(false);
-    toast.success("Room deleted successfully");
-    router.push("/my-listings");
+    try {
+      await apiRequest(`/rooms/${room._id}`, { method: "DELETE" });
+      setIsDeleteOpen(false);
+      toast.success("Room deleted successfully");
+      router.push("/my-listings");
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -152,7 +158,7 @@ export default function RoomDetailsContent({ initialRoom }) {
             <h2 className="font-heading text-lg font-semibold text-foreground">
               Included Amenities & Equipment
             </h2>
-            <AmenityChips amenities={room.amenities} maxVisible={10} />
+            <AmenityChips amenities={room.amenities} />
           </div>
 
           {/* Study Guidelines / Rules */}
@@ -205,8 +211,8 @@ export default function RoomDetailsContent({ initialRoom }) {
                 <strong className="text-foreground">{room.capacity?.max} People</strong>
               </div>
               <div className="flex justify-between py-1 border-b border-border/50">
-                <span>Cleaning Fee</span>
-                <strong className="text-foreground">$0 (Included)</strong>
+                <span>Hourly Rate</span>
+                <strong className="text-foreground">${room.hourlyRate} / hour</strong>
               </div>
               <div className="flex justify-between py-1">
                 <span>Cancellation</span>
@@ -226,7 +232,7 @@ export default function RoomDetailsContent({ initialRoom }) {
               </Button>
             ) : (
               <Link
-                href={`/login?redirect=/rooms/${room.id}`}
+                href={`/login?redirect=/rooms/${room._id}`}
                 className="flex items-center justify-center w-full rounded-xl bg-primary px-4 py-3 text-base font-semibold text-white shadow-md hover:bg-primary-hover transition-colors"
               >
                 Login to Book
@@ -245,6 +251,9 @@ export default function RoomDetailsContent({ initialRoom }) {
         isOpen={isBookingOpen}
         onClose={() => setIsBookingOpen(false)}
         room={room}
+        onBooked={() =>
+          setRoom((prev) => ({ ...prev, bookingCount: (prev.bookingCount || 0) + 1 }))
+        }
       />
 
       {/* Edit Room Modal (for owner) */}
