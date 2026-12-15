@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HiOutlineBookOpen, HiOutlineEnvelope, HiOutlinePhone } from "react-icons/hi2";
+import { HiOutlineBookOpen, HiOutlineEnvelope } from "react-icons/hi2";
 import { FaFacebookF, FaLinkedinIn, FaInstagram } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 
@@ -47,7 +47,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/rooms#about"
+                  href="/#about"
                   className="text-muted transition-colors hover:text-primary"
                 >
                   About StudyNook
@@ -69,15 +69,6 @@ export default function Footer() {
                   className="transition-colors hover:text-primary"
                 >
                   support@studynook.com
-                </a>
-              </li>
-              <li className="flex items-center gap-2.5 text-muted">
-                <HiOutlinePhone className="h-4 w-4 text-primary shrink-0" />
-                <a
-                  href="tel:+15550142290"
-                  className="transition-colors hover:text-primary"
-                >
-                  +1 (555) 014-2290
                 </a>
               </li>
               <li className="text-xs text-muted pt-1">
@@ -140,17 +131,7 @@ export default function Footer() {
           <p className="text-xs text-muted">
             © 2026 StudyNook. All rights reserved.
           </p>
-          <div className="flex items-center gap-6 text-xs text-muted">
-            <span className="hover:text-primary transition-colors cursor-pointer">
-              Privacy Policy
-            </span>
-            <span className="hover:text-primary transition-colors cursor-pointer">
-              Terms of Service
-            </span>
-            <span className="hover:text-primary transition-colors cursor-pointer">
-              Cookie Policy
-            </span>
-          </div>
+          <p className="text-xs text-muted">Quiet rooms for focused study.</p>
         </div>
       </div>
     </footer>

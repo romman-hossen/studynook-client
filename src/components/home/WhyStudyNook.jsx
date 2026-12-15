@@ -35,7 +35,7 @@ export default function WhyStudyNook() {
   ];
 
   return (
-    <section className="border-t border-border/60 py-16 md:py-20">
+    <section id="about" className="scroll-mt-20 border-t border-border/60 py-16 md:py-20">
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           badge="Platform Benefits"
