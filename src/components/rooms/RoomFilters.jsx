@@ -124,7 +124,7 @@ export default function RoomFilters({
         <div className="pt-2 border-t border-border/60">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Required Amenities
+              Amenities
             </span>
             {selectedAmenities.length > 0 && (
               <span className="text-xs font-medium text-primary">

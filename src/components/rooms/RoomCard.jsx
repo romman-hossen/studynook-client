@@ -79,7 +79,7 @@ export default function RoomCard({ room }) {
 
           {/* Pinned to bottom action */}
           <div className="mt-auto pt-3 border-t border-border/60">
-            <Link href={`/rooms/${room.id}`} className="block w-full">
+            <Link href={`/rooms/${room._id}`} className="block w-full">
               <Button
                 variant="primary"
                 fullWidth

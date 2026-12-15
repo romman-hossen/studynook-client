@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import { rooms } from "@/data/rooms";
+import { useState, useEffect } from "react";
+import { apiRequest } from "@/lib/api";
 import RoomGrid from "@/components/rooms/RoomGrid";
 import RoomFilters from "@/components/rooms/RoomFilters";
 import EmptyState from "@/components/common/EmptyState";
@@ -22,6 +22,7 @@ export default function RoomsContent() {
   const [maxRate, setMaxRate] = useState(MAX_RATE);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [filteredRooms, setFilteredRooms] = useState([]);
 
   // Filter conditions active check
   const hasActiveFilters = Boolean(
@@ -41,44 +42,36 @@ export default function RoomsContent() {
     setMaxRate(MAX_RATE);
   };
 
-  // Filtered rooms logic
-  const filteredRooms = useMemo(() => {
-    return rooms.filter((room) => {
-      // 1. Search by name (case-insensitive)
-      if (
-        search.trim() &&
-        !room.name.toLowerCase().includes(search.toLowerCase().trim())
-      ) {
-        return false;
-      }
-
-      // 2. Room must include ALL selected amenities
-      if (
-        selectedAmenities.length > 0 &&
-        !selectedAmenities.every((amenity) =>
-          room.amenities.includes(amenity)
-        )
-      ) {
-        return false;
-      }
-
-      // 3. Hourly rate within range
-      if (room.hourlyRate > maxRate) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [search, selectedAmenities, maxRate]);
-
-  // Simulate short loading state (~500ms) on initial load and when filters change
+  // Get rooms from the server every time a filter changes.
+  // The server does the search ($regex), amenities ($in) and price ($lte).
   useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 450);
+    let ignore = false; // ignore old answers if the user keeps typing
 
-    return () => clearTimeout(timer);
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (selectedAmenities.length > 0) params.set("amenities", selectedAmenities.join(","));
+    if (maxRate < MAX_RATE) params.set("maxRate", maxRate);
+
+    setIsLoading(true);
+
+    // wait a little while typing, so we don't call the server on every key
+    const timer = setTimeout(() => {
+      apiRequest(`/rooms?${params.toString()}`)
+        .then((data) => {
+          if (!ignore) setFilteredRooms(data);
+        })
+        .catch(() => {
+          if (!ignore) setFilteredRooms([]);
+        })
+        .finally(() => {
+          if (!ignore) setIsLoading(false);
+        });
+    }, 400);
+
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
   }, [search, selectedAmenities, maxRate]);
 
   return (
