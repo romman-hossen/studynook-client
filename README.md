@@ -9,9 +9,9 @@ StudyNook is a modern, responsive web application for exploring, reserving, and 
 ## 🌟 Key Features
 
 - **Explore & Discover Study Rooms**: Browse through 12 verified study spaces across multiple campus library floors, complete with capacity limits, hourly rates, high-definition interior previews, and booking histories.
-- **Dynamic Real-Time Filtering**:
+- **Server-Side Search & Filtering** (MongoDB `$regex`, `$in`, `$lte`):
   - Instant search by room name (case-insensitive).
-  - Multi-select required amenities (Whiteboard, Projector, Wi-Fi 6, Power Outlets, Quiet Zone, Air Conditioning).
+  - Multi-select amenities filter (Whiteboard, Projector, Wi-Fi, Power Outlets, Quiet Zone, Air Conditioning) showing rooms with any selected amenity.
   - Budget range slider for hourly rates (\$4–\$15/hr) with instant result counts and graceful empty state fallbacks.
 - **Interactive Booking Modal**:
   - Live cost calculation: `(End Hour - Start Hour) × Hourly Rate`.
@@ -26,8 +26,9 @@ StudyNook is a modern, responsive web application for exploring, reserving, and 
   - High-contrast, dark-mode-ready status badges (`confirmed` / `cancelled`).
   - Strict cancellation rule: bookings can only be cancelled if their status is `confirmed` and scheduled for today or a future date.
 - **Accessible Dark & Light Themes**: Seamless theme switching with system detection, smooth transitions, and zero hydration mismatch.
-- **Robust Route Guards & Mock Authentication**:
-  - Email/Password and Google sign-in workflows via `AuthContext` backed by `localStorage`.
+- **Secure Authentication (JWT in HTTP-only cookie)**:
+  - Email/Password login (bcrypt-hashed passwords) and Google sign-in (Better Auth), both ending in a JWT stored in an HTTP-only cookie.
+  - The session is restored from the server on reload, so logged-in users are never sent back to the login page.
   - Full-page spinner protection on private routes (`/add-room`, `/my-listings`, `/my-bookings`) preserving route state without reload redirection flickers (`?redirect=...`).
 - **Fully Responsive & Accessible Design**: Crafted for 360px mobile screens, 768px tablets, and 1280px+ desktop displays with standard keyboard navigation, focus rings, and screen-reader labels.
 
@@ -66,12 +67,17 @@ StudyNook is a modern, responsive web application for exploring, reserving, and 
    npm install
    ```
 
-3. Run the development server with Turbopack:
+3. Create `.env.local` and point it to the StudyNook server (studynook-server must be running):
+   ```bash
+   API_URL=http://localhost:5000
+   ```
+
+4. Run the development server with Turbopack:
    ```bash
    npm run dev
    ```
 
-4. Open your browser and navigate to:
+5. Open your browser and navigate to:
    ```text
    http://localhost:3000
    ```
