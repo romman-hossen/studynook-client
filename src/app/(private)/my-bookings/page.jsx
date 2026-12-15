@@ -1,6 +1,10 @@
 import PageHeader from "@/components/common/PageHeader";
 import MyBookingsContent from "@/components/rooms/MyBookingsContent";
 
+// Private page: the login check runs in the browser, so skip the
+// dev-only instant-navigation check for this page
+export const instant = false;
+
 export const metadata = {
   title: "StudyNook – My Bookings",
   description:
