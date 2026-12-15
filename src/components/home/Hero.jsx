@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import { HiOutlineBookOpen, HiOutlineCheckBadge, HiOutlineStar } from "react-icons/hi2";
+import HeroStats from "@/components/home/HeroStats";
+import { HiOutlineBookOpen, HiOutlineCheckBadge } from "react-icons/hi2";
 
 export default function Hero() {
   return (
@@ -42,35 +43,7 @@ export default function Hero() {
 
             {/* Trust Stats */}
             <div className="pt-8 border-t border-border/70">
-              <div className="grid grid-cols-3 gap-4 max-w-md">
-                <div>
-                  <p className="font-heading text-2xl font-bold text-foreground">
-                    120+
-                  </p>
-                  <p className="text-xs text-muted font-medium mt-0.5">
-                    Rooms
-                  </p>
-                </div>
-                <div className="border-l border-border/70 pl-4">
-                  <p className="font-heading text-2xl font-bold text-foreground">
-                    2,500+
-                  </p>
-                  <p className="text-xs text-muted font-medium mt-0.5">
-                    Bookings
-                  </p>
-                </div>
-                <div className="border-l border-border/70 pl-4">
-                  <div className="flex items-center gap-1">
-                    <p className="font-heading text-2xl font-bold text-foreground">
-                      4.8
-                    </p>
-                    <HiOutlineStar className="h-4 w-4 text-accent fill-accent" />
-                  </div>
-                  <p className="text-xs text-muted font-medium mt-0.5">
-                    Average Rating
-                  </p>
-                </div>
-              </div>
+              <HeroStats />
             </div>
           </div>
 

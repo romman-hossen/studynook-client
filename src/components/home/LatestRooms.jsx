@@ -4,24 +4,19 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import SectionHeading from "@/components/common/SectionHeading";
 import RoomGrid from "@/components/rooms/RoomGrid";
-import rooms from "@/data/rooms";
+import { apiRequest } from "@/lib/api";
 import { HiOutlineArrowRight } from "react-icons/hi2";
 
 export default function LatestRooms() {
   const [loading, setLoading] = useState(true);
   const [latestRooms, setLatestRooms] = useState([]);
 
+  // Get the 6 newest rooms from the server (sort + limit)
   useEffect(() => {
-    // Simulate brief ~600ms loading state for skeleton demonstration
-    const timer = setTimeout(() => {
-      const sorted = [...rooms]
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-        .slice(0, 6);
-      setLatestRooms(sorted);
-      setLoading(false);
-    }, 600);
-
-    return () => clearTimeout(timer);
+    apiRequest("/rooms/latest")
+      .then((data) => setLatestRooms(data))
+      .catch(() => setLatestRooms([]))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
